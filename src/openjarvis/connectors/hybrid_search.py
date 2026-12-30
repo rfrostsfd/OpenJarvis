@@ -184,8 +184,11 @@ def _query_tokens(query: str) -> set[str]:
     return set(re.findall(r"[a-z0-9_]+", query.lower()))
 
 
+_CALENDAR_SOURCES = ("gcalendar", "gcalendar_work")
+
+
 def _sources_include_gcalendar(sources: Optional[Sequence[str]]) -> bool:
-    return any(str(source).lower() == "gcalendar" for source in sources or [])
+    return any(str(source).lower() in _CALENDAR_SOURCES for source in sources or [])
 
 
 def _has_upcoming_calendar_intent(
@@ -555,7 +558,12 @@ class HybridSearch:
         if has_upcoming_intent and (
             scoped_sources is None or _sources_include_gcalendar(scoped_sources)
         ):
-            scoped_sources = ["gcalendar"]
+            scoped_sources = [
+                source
+                for source in _CALENDAR_SOURCES
+                if not scoped_sources
+                or source in {str(item).lower() for item in scoped_sources}
+            ]
 
         if not _sources_include_gcalendar(scoped_sources):
             return time_range, scoped_sources, False, False

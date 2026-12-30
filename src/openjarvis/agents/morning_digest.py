@@ -118,7 +118,10 @@ class MorningDigestAgent(ToolUsingAgent):
                 section, default_source_map.get(section, [])
             )
             sources.update(section_sources)
-        return list(sources)
+        from openjarvis.connectors.google_work import with_work_sources
+
+        # Include the work Google account wherever its primary twin is used.
+        return with_work_sources(sorted(sources))
 
     def run(
         self,

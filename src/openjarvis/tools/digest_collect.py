@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List
 
 from openjarvis.connectors._stubs import Document
+from openjarvis.connectors.google_work import WORK_CONNECTORS, base_source
 from openjarvis.core.registry import ConnectorRegistry, ToolRegistry
 from openjarvis.core.types import ToolResult
 from openjarvis.tools._stubs import BaseTool, ToolSpec
@@ -37,6 +38,10 @@ _SECTION_ORDER: List[tuple] = [
     ("WORLD", {"weather", "hackernews", "news_rss"}),
     ("MUSIC", {"spotify", "apple_music"}),
 ]
+
+# The work Google account reports in the same section as the primary one.
+for _, _ids in _SECTION_ORDER:
+    _ids.update({f"{_id}_work" for _id in _ids if f"{_id}_work" in WORK_CONNECTORS})
 
 _CONNECTOR_TO_SECTION: Dict[str, str] = {}
 for _section_name, _ids in _SECTION_ORDER:
@@ -359,10 +364,15 @@ _FORMATTERS: Dict[str, Any] = {
 
 def _format_doc(source: str, doc: Document) -> str:
     """Format a document using the source-specific formatter, with fallback."""
-    formatter = _FORMATTERS.get(source)
+    base = base_source(source)
+    formatter = _FORMATTERS.get(base)
     if formatter:
         try:
-            return formatter(doc)
+            line = formatter(doc)
+            # Label work items so the briefing can tell the accounts apart.
+            if base != source and line.startswith(f"[{base}"):
+                line = f"[{source}{line[len(base) + 1 :]}"
+            return line
         except Exception:  # noqa: BLE001
             pass
     # Fallback: connector name + title
@@ -505,7 +515,7 @@ class DigestCollectTool(BaseTool):
                 docs: List[Document] = []
 
                 sync_kwargs: Dict[str, Any] = {"since": since}
-                if unacted_only and source == "gmail":
+                if unacted_only and base_source(source) == "gmail":
                     sync_kwargs["query_extra"] = "is:unread"
 
                 for d in connector.sync(**sync_kwargs):
@@ -517,7 +527,7 @@ class DigestCollectTool(BaseTool):
                 if unacted_only and source == "imessage":
                     docs = _filter_unanswered_threads(docs)
 
-                if unacted_only and source == "gcalendar":
+                if unacted_only and base_source(source) == "gcalendar":
                     docs = _filter_pending_invites(docs)
 
                 collected_docs[source] = docs
