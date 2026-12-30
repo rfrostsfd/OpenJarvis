@@ -237,6 +237,27 @@ Same as Google Drive — use the same Google Cloud project and OAuth client.
 
 ---
 
+## Second Google Account (work)
+
+Monitor a work Google account next to your personal one. Each Google connector
+has a work twin: `gmail_work`, `gcalendar_work`, `gdrive_work`,
+`gcontacts_work`, and `google_tasks_work`.
+
+1. Connect the personal account first: `uv run jarvis connect gdrive`
+2. Connect the work account: `uv run jarvis connect gdrive_work`, then pick the
+   work account in Google's account chooser. One sign-in covers all five.
+
+Both sign-ins use the same OAuth client (Desktop app type). If the client is in
+testing mode, add both addresses as test users. A Google Workspace administrator
+may need to allow the client before a work account can sign in.
+
+The work account is read-only: OpenJarvis asks Google only for read access to it,
+and the proactive agent never acts on it. The morning digest includes the work
+account automatically once it is connected, and labels its items (for example
+`[gmail_work ...]`).
+
+---
+
 ## Slack
 
 Slack serves two purposes in OpenJarvis:

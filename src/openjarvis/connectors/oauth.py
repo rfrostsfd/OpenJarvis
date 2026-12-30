@@ -68,6 +68,18 @@ GOOGLE_ALL_SCOPES: List[str] = [
     "https://www.googleapis.com/auth/tasks.readonly",
 ]
 
+# The second ("work") Google account is monitored, never modified.
+GOOGLE_READONLY_SCOPES: List[str] = [
+    "openid",
+    "email",
+    "profile",
+    "https://www.googleapis.com/auth/drive.readonly",
+    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/contacts.readonly",
+    "https://www.googleapis.com/auth/gmail.readonly",
+    "https://www.googleapis.com/auth/tasks.readonly",
+]
+
 OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
     "google": OAuthProvider(
         name="google",
@@ -92,6 +104,34 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
             "gcontacts.json",
             "gmail.json",
             "google_tasks.json",
+        ),
+    ),
+    "google_work": OAuthProvider(
+        name="google_work",
+        display_name="Google (work)",
+        auth_endpoint="https://accounts.google.com/o/oauth2/v2/auth",
+        token_endpoint="https://oauth2.googleapis.com/token",
+        scopes=GOOGLE_READONLY_SCOPES,
+        setup_url="https://console.cloud.google.com/apis/credentials",
+        setup_hint="Create an OAuth 2.0 Client ID (Desktop app type)",
+        # select_account: otherwise Google silently reuses the personal login.
+        extra_auth_params={
+            "access_type": "offline",
+            "prompt": "select_account consent",
+        },
+        connector_ids=(
+            "gdrive_work",
+            "gcalendar_work",
+            "gcontacts_work",
+            "gmail_work",
+            "google_tasks_work",
+        ),
+        credential_files=(
+            "gdrive_work.json",
+            "gcalendar_work.json",
+            "gcontacts_work.json",
+            "gmail_work.json",
+            "google_tasks_work.json",
         ),
     ),
     "strava": OAuthProvider(
@@ -156,6 +196,11 @@ def get_client_credentials(
     env_secret = os.environ.get(f"{prefix}_CLIENT_SECRET", "")
     if env_id and env_secret:
         return env_id, env_secret
+
+    # One OAuth client can sign in any number of Google accounts, so the work
+    # account reuses the primary client unless it was given its own.
+    if provider.name == "google_work":
+        return get_client_credentials(OAUTH_PROVIDERS["google"])
 
     return None
 
