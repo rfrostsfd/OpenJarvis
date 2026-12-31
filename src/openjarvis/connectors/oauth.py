@@ -11,7 +11,7 @@ from __future__ import annotations
 import base64
 import json
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlencode
@@ -159,6 +159,15 @@ OAUTH_PROVIDERS: Dict[str, OAuthProvider] = {
         credential_files=("spotify.json",),
     ),
 }
+
+
+# Sign-in for ``jarvis followups``: the work mailbox and nothing else.
+GMAIL_WORK_READONLY = replace(
+    OAUTH_PROVIDERS["google_work"],
+    scopes=["https://www.googleapis.com/auth/gmail.readonly"],
+    connector_ids=("gmail_work",),
+    credential_files=("gmail_work.json",),
+)
 
 
 def get_provider_for_connector(connector_id: str) -> Optional[OAuthProvider]:
@@ -712,8 +721,12 @@ def run_connector_oauth(
     connector_id: str,
     client_id: str = "",
     client_secret: str = "",
+    provider: Optional[OAuthProvider] = None,
 ) -> Dict[str, Any]:
     """Run a complete OAuth flow for *connector_id*.
+
+    Pass *provider* to sign in with a narrower provider than the one registered
+    for the connector, such as :data:`GMAIL_WORK_READONLY`.
 
     1. Look up the ``OAuthProvider``
     2. Resolve client credentials (arg → stored → env)
@@ -725,7 +738,7 @@ def run_connector_oauth(
     Returns the raw token response dict.
     """
 
-    provider = get_provider_for_connector(connector_id)
+    provider = provider or get_provider_for_connector(connector_id)
     if provider is None:
         raise ValueError(f"No OAuth provider configured for '{connector_id}'")
 
